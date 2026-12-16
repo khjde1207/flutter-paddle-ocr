@@ -39,7 +39,7 @@ official PaddleOCR package.
 | iOS arm64 device | Supported | `onnxruntime-c ~> 1.20.0` + OpenCV | `ModelSource.filePaths` |
 | Web | Supported | paddleocr-js + ONNX Runtime Web | `ModelSource.bundled` |
 | Android 32-bit | Not packaged | N/A | N/A |
-| iOS Apple Silicon simulator | Limited | Current OpenCV framework lacks arm64-simulator slice | Use a real device or x86_64 simulator where available |
+| iOS Apple Silicon simulator | SwiftPM build configured, unverified | Local OpenCV XCFramework | CocoaPods still requires an x86_64 simulator |
 
 ## PaddleOCR Model Support
 
@@ -200,7 +200,30 @@ under `android/cache/`, `android/OpenCV/`, and `android/OnnxRuntime/`.
 
 - iOS 13+
 - Real device: arm64
-- CocoaPods
+- SwiftPM (local checkout) or CocoaPods
+
+#### Swift Package Manager
+
+Use a local Flutter path dependency on this checkout. From its root on macOS
+with Xcode, CMake, and Python 3 installed, run this before resolving packages:
+
+```bash
+./ios/prepare_spm.sh /path/to/onnxruntime-ios-1.20.0.xcframework.zip
+```
+
+The default archive is in the sibling TTReader checkout under
+`ios/Vendor/onnxruntime-c/`. The script checks both archive hashes and builds
+OpenCV 4.10.0 with core, imgproc, and imgcodecs for arm64 devices and
+arm64/x86_64 simulators. It checks OpenCV for camera references. The final
+app still needs a separate check for references from other libraries.
+
+Both XCFrameworks are local build outputs under
+`ios/flutter_paddle_ocr_v5/Frameworks`. A fresh Git checkout needs preparation
+on each build machine. Flutter supplies the sibling FlutterFramework package
+when integrating the plugin. Remove any app-side Paddle and ONNX CocoaPods
+overrides when switching to SwiftPM to avoid linking the runtime twice.
+
+#### CocoaPods
 
 During `pod install`, the plugin resolves `onnxruntime-c` and downloads an
 OpenCV iOS framework. If your app picks images from the photo library, add:
@@ -262,7 +285,7 @@ flutter run -d <device-id>
 
 ### iOS simulator cannot build for arm64
 
-The current OpenCV framework does not include an arm64-simulator slice. Use a
+The CocoaPods OpenCV framework does not include an arm64-simulator slice. Use a
 real device or an x86_64 simulator runtime where available.
 
 ## Roadmap

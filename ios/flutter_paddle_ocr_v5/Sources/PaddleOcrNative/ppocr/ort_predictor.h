@@ -4,7 +4,11 @@
 
 #pragma once
 
+#if __has_include(<onnxruntime/onnxruntime_cxx_api.h>)
+#include <onnxruntime/onnxruntime_cxx_api.h>
+#else
 #include <onnxruntime-c/onnxruntime_cxx_api.h>
+#endif
 #include <string>
 #include <vector>
 

@@ -1,4 +1,4 @@
-#import "PaddleOcrEngine.h"
+#import "include/PaddleOcrEngine.h"
 
 // Don't include <opencv2/opencv.hpp> — it transitively pulls opencv2/stitching
 // headers that define an enum value named `NO`, which collides with Obj-C's

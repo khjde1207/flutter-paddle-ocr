@@ -12,8 +12,8 @@ Flutter MethodChannel handler.
   s.author           = { 'Mencomao' => 'opensource@mencomao.com' }
   s.source           = { :path => '.' }
 
-  s.source_files     = 'Classes/**/*.{h,hpp,m,mm,cpp}', 'Classes/**/*.swift'
-  s.public_header_files = 'Classes/PaddleOcrEngine.h'
+  s.source_files     = 'flutter_paddle_ocr_v5/Sources/**/*.{h,hpp,m,mm,cpp}', 'flutter_paddle_ocr_v5/Sources/**/*.swift'
+  s.public_header_files = 'flutter_paddle_ocr_v5/Sources/PaddleOcrNative/include/PaddleOcrEngine.h'
   s.preserve_paths   = 'Frameworks/**/*'
 
   s.dependency       'Flutter'

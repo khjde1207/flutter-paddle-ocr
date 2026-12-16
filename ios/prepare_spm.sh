@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Run in a local checkout before resolving the Flutter app's Swift packages.
+set -euo pipefail
+
+ios="$(cd "$(dirname "$0")" && pwd)"
+out="$ios/flutter_paddle_ocr_v5/Frameworks"
+ort="${1:-$ios/../../ttreader/ios/Vendor/onnxruntime-c/onnxruntime-ios-1.20.0.xcframework.zip}"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+verify() {
+  printf '%s  %s\n' "$1" "$2" | shasum -a 256 -c -
+}
+
+verify d92cacf2ec95cddff5b4b87695b7772563cba0de6cfa28c81627ed2a8f9c399c "$ort"
+unzip -q "$ort" -d "$work"
+for slice in ios-arm64 ios-arm64_x86_64-simulator; do
+  test -f "$work/onnxruntime.xcframework/$slice/onnxruntime.framework/Headers/onnxruntime_cxx_api.h"
+done
+
+if [[ "$(uname -s)" != Darwin ]]; then
+  echo "Building the OpenCV XCFramework requires macOS and Xcode." >&2
+  exit 1
+fi
+xcrun --sdk iphoneos --show-sdk-path
+xcrun --sdk iphonesimulator --show-sdk-path
+cmake --version
+
+curl -fL --retry 3 https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.10.0 -o "$work/opencv.tar.gz"
+verify b2171af5be6b26f7a06b1229948bbb2bdaa74fcf5cd097e0af6378fce50a6eb9 "$work/opencv.tar.gz"
+tar -xzf "$work/opencv.tar.gz" -C "$work"
+src="$work/opencv-4.10.0"
+exclude=()
+for dir in "$src"/modules/*; do
+  case "${dir##*/}" in
+    core|imgproc|imgcodecs) ;;
+    *) exclude+=(--without "${dir##*/}") ;;
+  esac
+done
+
+# OpenCV 4.10 uses older CMake policies in its bundled third-party projects.
+export CMAKE_POLICY_VERSION_MINIMUM="${CMAKE_POLICY_VERSION_MINIMUM:-3.5}"
+python3 "$src/platforms/apple/build_xcframework.py" -o "$work/build" \
+  --build_only_specified_archs --iphoneos_archs arm64 \
+  --iphonesimulator_archs arm64,x86_64 --iphoneos_deployment_target 13.0 \
+  --disable-bitcode --disable AVFOUNDATION --disable IPP "${exclude[@]}"
+
+cv="$work/build/opencv2.xcframework"
+for slice in ios-arm64 ios-arm64_x86_64-simulator; do
+  framework="$cv/$slice/opencv2.framework"
+  modules="$framework/Headers/opencv_modules.hpp"
+  for module in CORE IMGPROC IMGCODECS; do
+    grep -q "^#define HAVE_OPENCV_$module$" "$modules"
+  done
+  if grep '^#define HAVE_OPENCV_' "$modules" | grep -Ev '_(CORE|IMGPROC|IMGCODECS)$'; then
+    echo "Unexpected OpenCV module in $slice" >&2
+    exit 1
+  fi
+  xcrun nm -arch all -u "$framework/opencv2" > "$work/symbols"
+  if grep -E 'AVCapture|CvVideoCamera|CvPhotoCamera' "$work/symbols"; then
+    echo "Camera references found in $slice" >&2
+    exit 1
+  fi
+done
+
+mkdir -p "$out"
+for name in onnxruntime opencv2; do
+  rm -rf "$out/$name.xcframework"
+done
+mv "$work/onnxruntime.xcframework" "$cv" "$out/"
+cp "$src/LICENSE" "$out/OpenCV-LICENSE"
+echo "Prepared iOS SwiftPM frameworks in $out"

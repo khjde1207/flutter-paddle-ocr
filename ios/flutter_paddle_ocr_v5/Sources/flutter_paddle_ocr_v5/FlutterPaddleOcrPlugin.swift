@@ -1,5 +1,8 @@
 import Flutter
 import UIKit
+#if SWIFT_PACKAGE
+import PaddleOcrNative
+#endif
 
 public class FlutterPaddleOcrPlugin: NSObject, FlutterPlugin {
   private var instances: [Int: PaddleOcrEngine] = [:]

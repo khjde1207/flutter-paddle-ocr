@@ -39,3 +39,4 @@ Icon?
 
 # Fetched by ios/flutter_paddleocr.podspec#prepare_command on `pod install`.
 /Frameworks/
+/flutter_paddle_ocr_v5/Frameworks/
