@@ -6,8 +6,12 @@
 #import <opencv2/core.hpp>
 #import <opencv2/imgproc.hpp>
 #import <opencv2/imgcodecs.hpp>
+#import <CoreGraphics/CoreGraphics.h>
+#import <ImageIO/ImageIO.h>
 
 #include <algorithm>
+#include <climits>
+#include <cstring>
 #include <fstream>
 #include <memory>
 #include <string>
@@ -16,6 +20,60 @@
 #include "ppocr/cls_process.h"
 #include "ppocr/det_process.h"
 #include "ppocr/rec_process.h"
+
+// OpenCV 4.10's imdecode does not register a GIF decoder. ImageIO decodes
+// the first frame into a white-backed BGR image for OCR.
+static cv::Mat DecodeGifFirstFrame(NSData *data) {
+  CGImageSourceRef source =
+      CGImageSourceCreateWithData((__bridge CFDataRef)data, nullptr);
+  if (!source) return {};
+  CGImageRef image = CGImageSourceCreateImageAtIndex(source, 0, nullptr);
+  CFRelease(source);
+  if (!image) return {};
+
+  const size_t width = CGImageGetWidth(image);
+  const size_t height = CGImageGetHeight(image);
+  if (width == 0 || height == 0 || width > INT_MAX || height > INT_MAX) {
+    CGImageRelease(image);
+    return {};
+  }
+
+  cv::Mat bgra((int)height, (int)width, CV_8UC4);
+  CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
+  if (!colorSpace) {
+    CGImageRelease(image);
+    return {};
+  }
+  CGContextRef context = CGBitmapContextCreate(
+      bgra.data, width, height, 8, bgra.step[0], colorSpace,
+      (CGBitmapInfo)(kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little));
+  CGColorSpaceRelease(colorSpace);
+  if (!context) {
+    CGImageRelease(image);
+    return {};
+  }
+  const CGRect bounds = CGRectMake(0, 0, width, height);
+  CGContextSetRGBFillColor(context, 1, 1, 1, 1);
+  CGContextFillRect(context, bounds);
+  CGContextDrawImage(context, bounds, image);
+  CGContextRelease(context);
+  CGImageRelease(image);
+
+  cv::Mat bgr;
+  cv::cvtColor(bgra, bgr, cv::COLOR_BGRA2BGR);
+  return bgr;
+}
+
+static cv::Mat DecodeOcrImage(NSData *data) {
+  const auto *bytes = static_cast<const unsigned char *>(data.bytes);
+  if (data.length >= 6 &&
+      (std::memcmp(bytes, "GIF87a", 6) == 0 ||
+       std::memcmp(bytes, "GIF89a", 6) == 0)) {
+    return DecodeGifFirstFrame(data);
+  }
+  cv::Mat buf(1, (int)data.length, CV_8UC1, (void *)data.bytes);
+  return cv::imdecode(buf, cv::IMREAD_COLOR);
+}
 
 static std::vector<std::string> ReadDict(const std::string &path) {
   std::vector<std::string> out;
@@ -119,10 +177,7 @@ static cv::Mat GetRotateCropImage(const cv::Mat &srcimage,
                                 runDet:(BOOL)runDet
                                 runCls:(BOOL)runCls
                                 runRec:(BOOL)runRec {
-  // Decode straight from the byte buffer into a BGR cv::Mat — skips the
-  // UIImage + UIImageToMat double-decode and the EXIF rotation we don't honor.
-  cv::Mat buf(1, (int)imageData.length, CV_8UC1, (void *)imageData.bytes);
-  cv::Mat rgb = cv::imdecode(buf, cv::IMREAD_COLOR);
+  cv::Mat rgb = DecodeOcrImage(imageData);
   if (rgb.empty()) return @[];
 
   std::map<std::string, double> cfg = {

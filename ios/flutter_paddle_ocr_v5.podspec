@@ -16,6 +16,7 @@ Flutter MethodChannel handler.
   s.public_header_files = 'flutter_paddle_ocr_v5/Sources/PaddleOcrNative/include/PaddleOcrEngine.h'
   s.preserve_paths   = 'Frameworks/**/*'
 
+  s.frameworks       = 'CoreGraphics', 'ImageIO'
   s.dependency       'Flutter'
   # 1.20.x is the newest onnxruntime-c line that still supports iOS 13.
   s.dependency       'onnxruntime-c', '~> 1.20.0'
