@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run in a local checkout before resolving the Flutter app's Swift packages.
+# Maintainer build for new release assets. SwiftPM downloads published archives.
 set -euo pipefail
 
 ios="$(cd "$(dirname "$0")" && pwd)"
@@ -42,12 +42,27 @@ done
 export CMAKE_POLICY_VERSION_MINIMUM="${CMAKE_POLICY_VERSION_MINIMUM:-3.5}"
 python3 "$src/platforms/apple/build_xcframework.py" -o "$work/build" \
   --build_only_specified_archs --iphoneos_archs arm64 \
-  --iphonesimulator_archs arm64,x86_64 --iphoneos_deployment_target 13.0 \
+  --iphonesimulator_archs arm64,x86_64 --iphoneos_deployment_target 15.0 \
   --disable-bitcode --disable AVFOUNDATION --disable IPP "${exclude[@]}"
 
 cv="$work/build/opencv2.xcframework"
 for slice in ios-arm64 ios-arm64_x86_64-simulator; do
   framework="$cv/$slice/opencv2.framework"
+  # Xcode requires a shallow framework bundle on iOS.
+  (
+    cd "$framework"
+    if [[ -d Versions/Current ]]; then
+      unlink Headers
+      unlink Modules
+      unlink Resources
+      unlink opencv2
+      mv Versions/Current/{Headers,opencv2} .
+      if [[ -d Versions/Current/Modules ]]; then mv Versions/Current/Modules .; fi
+      mv Versions/Current/Resources/* .
+      rm -rf Versions
+    fi
+    plutil -replace CFBundleExecutable -string opencv2 Info.plist
+  )
   modules="$framework/Headers/opencv_modules.hpp"
   for module in CORE IMGPROC IMGCODECS; do
     grep -q "^#define HAVE_OPENCV_$module$" "$modules"
@@ -64,9 +79,8 @@ for slice in ios-arm64 ios-arm64_x86_64-simulator; do
 done
 
 mkdir -p "$out"
-for name in onnxruntime opencv2; do
-  rm -rf "$out/$name.xcframework"
-done
-mv "$work/onnxruntime.xcframework" "$cv" "$out/"
-cp "$src/LICENSE" "$out/OpenCV-LICENSE"
-echo "Prepared iOS SwiftPM frameworks in $out"
+(cd "$work/build" && zip -qry "$work/opencv2-4.10.0.xcframework.zip" opencv2.xcframework)
+mv "$work/opencv2-4.10.0.xcframework.zip" "$out/"
+cp "$ort" "$out/onnxruntime-ios-1.20.0.xcframework.zip"
+cp "$src/LICENSE" "$out/OpenCV-LICENSE.txt"
+shasum -a 256 "$out"/*.xcframework.zip

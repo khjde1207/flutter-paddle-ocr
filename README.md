@@ -39,7 +39,7 @@ official PaddleOCR package.
 | iOS arm64 device | Supported | `onnxruntime-c ~> 1.20.0` + OpenCV | `ModelSource.filePaths` |
 | Web | Supported | paddleocr-js + ONNX Runtime Web | `ModelSource.bundled` |
 | Android 32-bit | Not packaged | N/A | N/A |
-| iOS Apple Silicon simulator | SwiftPM build configured, unverified | Local OpenCV XCFramework | CocoaPods still requires an x86_64 simulator |
+| iOS Apple Silicon simulator | Tested with SwiftPM | OpenCV 4.10.0 XCFramework | CocoaPods still requires an x86_64 simulator |
 
 ## PaddleOCR Model Support
 
@@ -198,30 +198,18 @@ under `android/cache/`, `android/OpenCV/`, and `android/OnnxRuntime/`.
 
 ### iOS
 
-- iOS 13+
-- Real device: arm64
-- SwiftPM (local checkout) or CocoaPods
-
 #### Swift Package Manager
 
-Use a local Flutter path dependency on this checkout. From its root on macOS
-with Xcode, CMake, and Python 3 installed, run this before resolving packages:
+Use iOS 15.0 or newer. SwiftPM downloads and verifies the
+[prebuilt XCFrameworks](https://github.com/khjde1207/flutter-paddle-ocr/releases/tag/ios-binaries-v1)
+for OpenCV 4.10.0 (core, imgproc, imgcodecs) and ONNX Runtime 1.20.0.
+The binaries support arm64 devices and arm64/x86_64 simulators.
+Remove app-side CocoaPods overrides for Paddle and ONNX when switching to SwiftPM.
 
-```bash
-./ios/prepare_spm.sh /path/to/onnxruntime-ios-1.20.0.xcframework.zip
-```
-
-The default archive is in the sibling TTReader checkout under
-`ios/Vendor/onnxruntime-c/`. The script checks both archive hashes and builds
-OpenCV 4.10.0 with core, imgproc, and imgcodecs for arm64 devices and
-arm64/x86_64 simulators. It checks OpenCV for camera references. The final
-app still needs a separate check for references from other libraries.
-
-Both XCFrameworks are local build outputs under
-`ios/flutter_paddle_ocr_v5/Frameworks`. A fresh Git checkout needs preparation
-on each build machine. Flutter supplies the sibling FlutterFramework package
-when integrating the plugin. Remove any app-side Paddle and ONNX CocoaPods
-overrides when switching to SwiftPM to avoid linking the runtime twice.
+Maintainers can rebuild the release archives on macOS with Xcode, CMake and
+Python 3 using `./ios/prepare_spm.sh /path/to/onnxruntime-ios-1.20.0.xcframework.zip`.
+Publish new archives under a new release tag and update both URLs and
+checksums in `ios/flutter_paddle_ocr_v5/Package.swift`.
 
 #### CocoaPods
 
