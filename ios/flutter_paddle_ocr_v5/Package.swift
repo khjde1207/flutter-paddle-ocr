@@ -34,13 +34,13 @@ let package = Package(
         ),
         .binaryTarget(
             name: "opencv2",
-            url: "https://github.com/khjde1207/flutter-paddle-ocr/releases/download/ios-binaries-v1/opencv2-4.10.0.xcframework.zip",
-            checksum: "83bfa010f6837b3c7a2fd94cae4a8fef623ea92ffb56ec48c6fce9cf23c9f915"
+            url: "https://github.com/khjde1207/flutter-paddle-ocr/releases/download/ios-binaries-v2/opencv2-4.10.0.xcframework.zip",
+            checksum: "f8ff76b24a5eeb2d1755a0851ebf843e99af6b39fb1058a0d20600cb2e29a361"
         ),
         .binaryTarget(
             name: "onnxruntime",
-            url: "https://github.com/khjde1207/flutter-paddle-ocr/releases/download/ios-binaries-v1/onnxruntime-ios-1.20.0.xcframework.zip",
-            checksum: "d92cacf2ec95cddff5b4b87695b7772563cba0de6cfa28c81627ed2a8f9c399c"
+            url: "https://github.com/khjde1207/flutter-paddle-ocr/releases/download/ios-binaries-v2/onnxruntime-ios-1.20.0.xcframework.zip",
+            checksum: "669fef098f2790b67a04b73d3f7989162aeeada1f377717cb42507565593047f"
         )
     ],
     cxxLanguageStandard: .cxx14

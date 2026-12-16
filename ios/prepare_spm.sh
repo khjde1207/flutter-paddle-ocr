@@ -18,6 +18,8 @@ for slice in ios-arm64 ios-arm64_x86_64-simulator; do
   test -f "$work/onnxruntime.xcframework/$slice/onnxruntime.framework/Headers/onnxruntime_cxx_api.h"
 done
 
+bash "$ios/normalize_framework_metadata.sh" "$work/onnxruntime.xcframework"
+
 if [[ "$(uname -s)" != Darwin ]]; then
   echo "Building the OpenCV XCFramework requires macOS and Xcode." >&2
   exit 1
@@ -78,9 +80,12 @@ for slice in ios-arm64 ios-arm64_x86_64-simulator; do
   fi
 done
 
+bash "$ios/normalize_framework_metadata.sh" "$cv"
+
 mkdir -p "$out"
 (cd "$work/build" && zip -qry "$work/opencv2-4.10.0.xcframework.zip" opencv2.xcframework)
 mv "$work/opencv2-4.10.0.xcframework.zip" "$out/"
-cp "$ort" "$out/onnxruntime-ios-1.20.0.xcframework.zip"
+(cd "$work" && zip -qry "$work/onnxruntime-ios-1.20.0.xcframework.zip" onnxruntime.xcframework)
+mv "$work/onnxruntime-ios-1.20.0.xcframework.zip" "$out/"
 cp "$src/LICENSE" "$out/OpenCV-LICENSE.txt"
 shasum -a 256 "$out"/*.xcframework.zip
