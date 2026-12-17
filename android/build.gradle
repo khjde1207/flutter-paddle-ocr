@@ -56,7 +56,8 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags "-std=c++17 -frtti -fexceptions -Wno-format"
-                arguments '-DANDROID_PLATFORM=android-24', '-DANDROID_STL=c++_shared', '-DANDROID_ARM_NEON=TRUE'
+                arguments '-DANDROID_PLATFORM=android-24', '-DANDROID_STL=c++_shared', '-DANDROID_ARM_NEON=TRUE',
+                          '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
             }
         }
         ndk {

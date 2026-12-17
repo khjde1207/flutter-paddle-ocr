@@ -1,6 +1,6 @@
 name: flutter_paddle_ocr_v5
 description: "On-device OCR for Flutter, powered by PaddleOCR-compatible PP-OCR models, ONNX Runtime, and paddleocr-js."
-version: 0.0.3
+version: 0.0.4
 homepage: https://github.com/mencomao/flutter-paddle-ocr
 repository: https://github.com/mencomao/flutter-paddle-ocr
 issue_tracker: https://github.com/mencomao/flutter-paddle-ocr/issues

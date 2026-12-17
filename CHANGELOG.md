@@ -1,3 +1,7 @@
+## 0.0.4
+
+* Enables 16 KB page size support for the Android native library.
+
 ## 0.0.3
 
 * Exposes `detDbBoxThresh` and `detDbUnclipRatio` detector postprocessing options.
