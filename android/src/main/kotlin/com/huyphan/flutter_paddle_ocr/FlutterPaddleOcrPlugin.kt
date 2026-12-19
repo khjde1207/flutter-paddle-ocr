@@ -42,7 +42,10 @@ class FlutterPaddleOcrPlugin : FlutterPlugin, MethodCallHandler {
         when (call.method) {
             "create" -> runOnWorker(result) { handleCreate(call) }
             "recognize" -> runOnWorker(result) { handleRecognize(call) }
-            "dispose" -> runOnWorker(result) { handleDispose(call) }
+            "dispose" -> runOnWorker(result) {
+                handleDispose(call)
+                null
+            }
             else -> result.notImplemented()
         }
     }
