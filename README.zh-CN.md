@@ -33,7 +33,7 @@ ONNX Runtime。
 
 | 平台 | 状态 | 后端 | 模型来源 |
 | --- | --- | --- | --- |
-| Android arm64-v8a | 支持 | ONNX Runtime Android `1.27.0` + OpenCV | `ModelSource.filePaths` |
+| Android arm64-v8a | 支持 | ONNX Runtime Android `1.28.2` + OpenCV | `ModelSource.filePaths` |
 | iOS arm64 真机 | 支持 | `onnxruntime-c ~> 1.20.0` + OpenCV | `ModelSource.filePaths` |
 | Web | 支持 | paddleocr-js + ONNX Runtime Web | `ModelSource.bundled` |
 | Android 32 位 | 暂未打包 | N/A | N/A |
@@ -185,9 +185,12 @@ PP-OCRv6 tiny ONNX 模型文件。
 sdkmanager --install "ndk;27.3.13750724"
 ```
 
-插件构建时会从 Maven Central 下载 ONNX Runtime Android，并从 Paddle Lite demo
+插件构建时会从 [onnxruntime-libs](https://github.com/csukuangfj/onnxruntime-libs/releases)
+下载 ONNX Runtime Android 压缩包并校验 SHA-256，同时从 Paddle Lite demo
 存储下载 OpenCV Android SDK。生成的 native 依赖会缓存到 `android/cache/`、
 `android/OpenCV/` 和 `android/OnnxRuntime/`。
+如需指定其他版本，请同时传入 `-PonnxRuntimeVersion` 和
+`-PonnxRuntimeSha256`，并确保其他原生依赖使用相同的 ABI。
 
 ### iOS
 

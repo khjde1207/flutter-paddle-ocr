@@ -35,7 +35,7 @@ official PaddleOCR package.
 
 | Platform | Status | Backend | Model source |
 | --- | --- | --- | --- |
-| Android arm64-v8a | Supported | ONNX Runtime Android `1.27.0` + OpenCV | `ModelSource.filePaths` |
+| Android arm64-v8a | Supported | ONNX Runtime Android `1.28.2` + OpenCV | `ModelSource.filePaths` |
 | iOS arm64 device | Supported | `onnxruntime-c ~> 1.20.0` + OpenCV | `ModelSource.filePaths` |
 | Web | Supported | paddleocr-js + ONNX Runtime Web | `ModelSource.bundled` |
 | Android 32-bit | Not packaged | N/A | N/A |
@@ -192,9 +192,15 @@ Install the NDK if needed:
 sdkmanager --install "ndk;27.3.13750724"
 ```
 
-The plugin build downloads ONNX Runtime Android from Maven Central and OpenCV
-Android SDK from Paddle Lite demo storage. Generated native files are cached
-under `android/cache/`, `android/OpenCV/`, and `android/OnnxRuntime/`.
+The plugin build downloads the ONNX Runtime Android archive from
+[onnxruntime-libs](https://github.com/csukuangfj/onnxruntime-libs/releases)
+and the OpenCV Android SDK from Paddle Lite demo storage. The runtime archive
+is SHA-256 verified. Generated native files are cached under `android/cache/`,
+`android/OpenCV/`, and `android/OnnxRuntime/`.
+
+To use another archive version, pass both `-PonnxRuntimeVersion` and
+`-PonnxRuntimeSha256`. Other native dependencies in the app must link against
+the same ONNX Runtime ABI.
 
 ### iOS
 

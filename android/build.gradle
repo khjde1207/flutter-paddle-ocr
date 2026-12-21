@@ -26,9 +26,15 @@ allprojects {
 apply plugin: "com.android.library"
 apply plugin: "kotlin-android"
 
-// ONNX Runtime version is parameterized so downstream apps can pin/roll back.
-// Override from example/android/gradle.properties or `-PonnxRuntimeVersion=...`.
-def onnxRuntimeVersion = (project.findProperty('onnxRuntimeVersion') ?: '1.27.0').toString()
+// Use the same runtime as sherpa-onnx's Android binaries.
+// Other versions require both -PonnxRuntimeVersion and -PonnxRuntimeSha256.
+def onnxRuntimeVersion = (project.findProperty('onnxRuntimeVersion') ?: '1.28.2').toString()
+def onnxRuntimeSha256 = (project.findProperty('onnxRuntimeSha256') ?:
+        (onnxRuntimeVersion == '1.28.2' ? '01518867f78241138b6aa25925802e843a4fa9085af8d303d49e35bbb52aff4d' : '') ?: '').toString()
+if (!onnxRuntimeSha256) {
+    throw new GradleException('Set onnxRuntimeSha256 when overriding onnxRuntimeVersion.')
+}
+def onnxRuntimeUrl = "https://github.com/csukuangfj/onnxruntime-libs/releases/download/v${onnxRuntimeVersion}/onnxruntime-android-${onnxRuntimeVersion}.zip"
 def openCvUrl = (project.findProperty('openCvUrl') ?: 'https://paddlelite-demo.bj.bcebos.com/libs/android/opencv-4.2.0-android-sdk.tar.gz').toString()
 
 android {
@@ -73,7 +79,6 @@ android {
     }
 
     dependencies {
-        implementation("com.microsoft.onnxruntime:onnxruntime-android:${onnxRuntimeVersion}")
         testImplementation("org.jetbrains.kotlin:kotlin-test")
         testImplementation("org.mockito:mockito-core:5.0.0")
     }
@@ -92,8 +97,7 @@ android {
 }
 
 // ---- Native archive download ----
-// Fetch OpenCV and unpack the ONNX Runtime AAR once so CMake can link against
-// the C++ headers and libonnxruntime.so shipped in the Maven artifact.
+// Fetch OpenCV and the pinned ONNX Runtime archive for the native build.
 def archives = [
         [
                 'src' : openCvUrl,
@@ -132,27 +136,49 @@ task downloadAndExtractArchives(type: DefaultTask) {
     }
 }
 
-configurations {
-    onnxruntimeAar
-}
-
-dependencies {
-    onnxruntimeAar("com.microsoft.onnxruntime:onnxruntime-android:${onnxRuntimeVersion}@aar")
-}
-
-task extractOnnxRuntimeAar(type: Copy) {
-    from {
-        configurations.onnxruntimeAar.collect { zipTree(it) }
+def onnxRuntimeArchive = file("${project.projectDir}/cache/onnxruntime-android-${onnxRuntimeVersion}.zip")
+def sha256 = { File input ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    input.withInputStream { stream ->
+        byte[] buffer = new byte[65536]
+        int count
+        while ((count = stream.read(buffer)) != -1) {
+            digest.update(buffer, 0, count)
+        }
     }
+    digest.digest().encodeHex().toString()
+}
+
+task downloadOnnxRuntime {
+    inputs.property('version', onnxRuntimeVersion)
+    inputs.property('sha256', onnxRuntimeSha256)
+    outputs.file(onnxRuntimeArchive)
+    doLast {
+        onnxRuntimeArchive.parentFile.mkdirs()
+        if (!onnxRuntimeArchive.exists() || sha256(onnxRuntimeArchive) != onnxRuntimeSha256) {
+            ant.get(src: onnxRuntimeUrl, dest: onnxRuntimeArchive)
+        }
+        if (sha256(onnxRuntimeArchive) != onnxRuntimeSha256) {
+            throw new GradleException("ONNX Runtime archive checksum mismatch: ${onnxRuntimeArchive}")
+        }
+    }
+}
+
+task extractOnnxRuntimeArchive(type: Sync) {
+    dependsOn downloadOnnxRuntime
+    from {
+        zipTree(onnxRuntimeArchive)
+    }
+    include 'headers/**', 'jni/arm64-v8a/libonnxruntime.so'
     into "${project.projectDir}/OnnxRuntime"
 }
 
-preBuild.dependsOn downloadAndExtractArchives, extractOnnxRuntimeAar
+preBuild.dependsOn downloadAndExtractArchives, extractOnnxRuntimeArchive
 
 tasks.configureEach { task ->
     if (task.name.startsWith("configureCMake") ||
             task.name.startsWith("buildCMake") ||
             task.name.startsWith("externalNativeBuild")) {
-        task.dependsOn downloadAndExtractArchives, extractOnnxRuntimeAar
+        task.dependsOn downloadAndExtractArchives, extractOnnxRuntimeArchive
     }
 }
