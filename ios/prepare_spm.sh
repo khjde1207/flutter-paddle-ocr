@@ -4,7 +4,6 @@ set -euo pipefail
 
 ios="$(cd "$(dirname "$0")" && pwd)"
 out="$ios/flutter_paddle_ocr_v5/Frameworks"
-ort="${1:-$ios/../../ttreader/ios/Vendor/onnxruntime-c/onnxruntime-ios-1.20.0.xcframework.zip}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -12,18 +11,16 @@ verify() {
   printf '%s  %s\n' "$1" "$2" | shasum -a 256 -c -
 }
 
-verify d92cacf2ec95cddff5b4b87695b7772563cba0de6cfa28c81627ed2a8f9c399c "$ort"
-unzip -q "$ort" -d "$work"
-for slice in ios-arm64 ios-arm64_x86_64-simulator; do
-  test -f "$work/onnxruntime.xcframework/$slice/onnxruntime.framework/Headers/onnxruntime_cxx_api.h"
-done
-
-bash "$ios/normalize_framework_metadata.sh" "$work/onnxruntime.xcframework"
-
 if [[ "$(uname -s)" != Darwin ]]; then
   echo "Building the OpenCV XCFramework requires macOS and Xcode." >&2
   exit 1
 fi
+# Normalize platform metadata for Xcode and App Store validation.
+curl -fL --retry 3 -o "$work/onnxruntime.zip" https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.2/onnxruntime-ios-static-xcframework-1.28.2.xcframework.zip
+verify 2c2299acbb461d26d4bac4bc85985d40e7c7177ed6072703ae0846d88b0b4599 "$work/onnxruntime.zip"
+unzip -q "$work/onnxruntime.zip" -d "$work"
+bash "$ios/normalize_framework_metadata.sh" "$work/onnxruntime.xcframework"
+
 xcrun --sdk iphoneos --show-sdk-path
 xcrun --sdk iphonesimulator --show-sdk-path
 cmake --version
@@ -85,7 +82,7 @@ bash "$ios/normalize_framework_metadata.sh" "$cv"
 mkdir -p "$out"
 (cd "$work/build" && zip -qry "$work/opencv2-4.10.0.xcframework.zip" opencv2.xcframework)
 mv "$work/opencv2-4.10.0.xcframework.zip" "$out/"
-(cd "$work" && zip -qry "$work/onnxruntime-ios-1.20.0.xcframework.zip" onnxruntime.xcframework)
-mv "$work/onnxruntime-ios-1.20.0.xcframework.zip" "$out/"
+(cd "$work" && zip -Xqry "onnxruntime-ios-1.28.2.xcframework.zip" onnxruntime.xcframework)
+mv "$work/onnxruntime-ios-1.28.2.xcframework.zip" "$out/"
 cp "$src/LICENSE" "$out/OpenCV-LICENSE.txt"
 shasum -a 256 "$out"/*.xcframework.zip

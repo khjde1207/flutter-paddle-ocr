@@ -39,9 +39,9 @@ let package = Package(
         ),
         .binaryTarget(
             name: "onnxruntime",
-            url: "https://github.com/khjde1207/flutter-paddle-ocr/releases/download/ios-binaries-v2/onnxruntime-ios-1.20.0.xcframework.zip",
-            checksum: "669fef098f2790b67a04b73d3f7989162aeeada1f377717cb42507565593047f"
+            url: "https://github.com/khjde1207/flutter-paddle-ocr/releases/download/ios-binaries-v2/onnxruntime-ios-1.28.2.xcframework.zip",
+            checksum: "565f59d8762835acb7244c7df230331256fcf71990cafdd6ffbacf2ad06152ba"
         )
     ],
-    cxxLanguageStandard: .cxx14
+    cxxLanguageStandard: .cxx17
 )

@@ -34,7 +34,7 @@ ONNX Runtime。
 | 平台 | 状态 | 后端 | 模型来源 |
 | --- | --- | --- | --- |
 | Android arm64-v8a | 支持 | ONNX Runtime Android `1.28.2` + OpenCV | `ModelSource.filePaths` |
-| iOS arm64 真机 | 支持 | `onnxruntime-c ~> 1.20.0` + OpenCV | `ModelSource.filePaths` |
+| iOS arm64 真机 | 支持 | `ONNX Runtime 1.28.2` + OpenCV | `ModelSource.filePaths` |
 | Web | 支持 | paddleocr-js + ONNX Runtime Web | `ModelSource.bundled` |
 | Android 32 位 | 暂未打包 | N/A | N/A |
 | iOS Apple Silicon 模拟器 | 有限制 | 当前 OpenCV framework 缺少 arm64-simulator slice | 使用真机，或可用时使用 x86_64 模拟器 |
@@ -198,7 +198,7 @@ sdkmanager --install "ndk;27.3.13750724"
 - arm64 真机
 - CocoaPods
 
-`pod install` 阶段会解析 `onnxruntime-c` 并下载 OpenCV iOS framework。如果你的
+`pod install` 阶段会下载并校验 ONNX Runtime 1.28.2 XCFramework，同时下载 OpenCV iOS framework。如果你的
 App 需要从相册选图，请添加权限：
 
 ```xml

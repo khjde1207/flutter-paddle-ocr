@@ -18,16 +18,21 @@ Flutter MethodChannel handler.
 
   s.frameworks       = 'CoreGraphics', 'ImageIO'
   s.dependency       'Flutter'
-  # 1.20.x is the newest onnxruntime-c line that still supports iOS 13.
-  s.dependency       'onnxruntime-c', '~> 1.20.0'
   s.platform         = :ios, '13.0'
   s.swift_version    = '5.0'
 
-  # Fetch OpenCV once per `pod install`; ONNX Runtime is provided by CocoaPods.
+  # Fetch the pinned ONNX Runtime and OpenCV frameworks for CocoaPods.
   s.prepare_command = <<-CMD
     set -e
     mkdir -p Frameworks
     cd Frameworks
+    if [ ! -d onnxruntime.xcframework ]; then
+      archive="$(mktemp -t paddle-onnxruntime)"
+      curl -fL --retry 3 -o "$archive" "https://github.com/khjde1207/flutter-paddle-ocr/releases/download/ios-binaries-v2/onnxruntime-ios-1.28.2.xcframework.zip"
+      printf '%s  %s\n' "565f59d8762835acb7244c7df230331256fcf71990cafdd6ffbacf2ad06152ba" "$archive" | shasum -a 256 -c -
+      unzip -q "$archive"
+      rm "$archive"
+    fi
     if [ ! -d opencv2.framework ]; then
       # OpenCV 4.5.5 — needed for `imgcodecs.hpp` (upstream ppocr includes it;
       # the older 2.4 framework at paddlelite-demo/.../opencv2.framework.tar.gz
@@ -43,17 +48,15 @@ Flutter MethodChannel handler.
     ln -sfn opencv2.framework/Headers opencv2
   CMD
 
-  # OpenCV is a fat framework with arm64 device + x86_64 sim slices but no
-  # arm64-simulator. The onnxruntime-c pod provides an XCFramework.
-  s.vendored_frameworks = 'Frameworks/opencv2.framework'
+  # OpenCV has arm64 device and x86_64 simulator slices.
+  s.vendored_frameworks = 'Frameworks/opencv2.framework', 'Frameworks/onnxruntime.xcframework'
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE'                       => 'YES',
-    'CLANG_CXX_LANGUAGE_STANDARD'          => 'c++14',
+    'CLANG_CXX_LANGUAGE_STANDARD'          => 'c++17',
     'CLANG_CXX_LIBRARY'                    => 'libc++',
     'HEADER_SEARCH_PATHS'                  => [
       '"$(PODS_TARGET_SRCROOT)/Frameworks"',
-      '"$(PODS_ROOT)/Headers/Public/onnxruntime-c"',
     ].join(' '),
     'GCC_PREPROCESSOR_DEFINITIONS'         => 'TARGET_IOS=1',
     # opencv2.framework is missing an arm64-simulator slice; fall back to

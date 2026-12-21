@@ -36,7 +36,7 @@ official PaddleOCR package.
 | Platform | Status | Backend | Model source |
 | --- | --- | --- | --- |
 | Android arm64-v8a | Supported | ONNX Runtime Android `1.28.2` + OpenCV | `ModelSource.filePaths` |
-| iOS arm64 device | Supported | `onnxruntime-c ~> 1.20.0` + OpenCV | `ModelSource.filePaths` |
+| iOS arm64 device | Supported | `ONNX Runtime 1.28.2` + OpenCV | `ModelSource.filePaths` |
 | Web | Supported | paddleocr-js + ONNX Runtime Web | `ModelSource.bundled` |
 | Android 32-bit | Not packaged | N/A | N/A |
 | iOS Apple Silicon simulator | Tested with SwiftPM | OpenCV 4.10.0 XCFramework | CocoaPods still requires an x86_64 simulator |
@@ -207,20 +207,19 @@ the same ONNX Runtime ABI.
 #### Swift Package Manager
 
 Use iOS 15.0 or newer. SwiftPM downloads and verifies the
-[prebuilt XCFrameworks](https://github.com/khjde1207/flutter-paddle-ocr/releases/tag/ios-binaries-v1)
-for OpenCV 4.10.0 (core, imgproc, imgcodecs) and ONNX Runtime 1.20.0.
+[OpenCV 4.10.0](https://github.com/khjde1207/flutter-paddle-ocr/releases/tag/ios-binaries-v2)
+and [ONNX Runtime 1.28.2](https://github.com/khjde1207/flutter-paddle-ocr/releases/tag/ios-binaries-v2)
+XCFrameworks (core, imgproc and imgcodecs for OpenCV).
 The binaries support arm64 devices and arm64/x86_64 simulators.
 Remove app-side CocoaPods overrides for Paddle and ONNX when switching to SwiftPM.
 
-Maintainers can rebuild the release archives on macOS with Xcode, CMake and
-Python 3 using `./ios/prepare_spm.sh /path/to/onnxruntime-ios-1.20.0.xcframework.zip`.
-Publish new archives under a new release tag and update both URLs and
-checksums in `ios/flutter_paddle_ocr_v5/Package.swift`.
+Maintainers can rebuild the archives on macOS with Xcode, CMake and
+Python 3 using `./ios/prepare_spm.sh`. It downloads the [upstream ONNX Runtime archive](https://github.com/csukuangfj/onnxruntime-libs/releases/tag/v1.28.2) and normalizes its framework metadata. Publish new archives under a new release tag and update the URLs and checksums in `ios/flutter_paddle_ocr_v5/Package.swift` and the podspec.
 
 #### CocoaPods
 
-During `pod install`, the plugin resolves `onnxruntime-c` and downloads an
-OpenCV iOS framework. If your app picks images from the photo library, add:
+During `pod install`, the plugin downloads the pinned ONNX Runtime 1.28.2
+XCFramework and the OpenCV iOS framework. If your app picks images from the photo library, add:
 
 ```xml
 <key>NSPhotoLibraryUsageDescription</key>
